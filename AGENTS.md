@@ -1,8 +1,8 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to AI coding agents (Claude Code, Codex, Vibe, …) when working with code in this repository.
 
-The workspace-level `/home/guiot/dev/globs/CLAUDE.md` describes the globs ecosystem and conventions shared by
+The workspace-level `/home/guiot/dev/globs/AGENTS.md` describes the globs ecosystem and conventions shared by
 all the sibling repos; this file only covers what is specific to `globs-commandline`.
 
 ## What this module is
