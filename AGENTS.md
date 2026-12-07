@@ -11,8 +11,8 @@ all the sibling repos; this file only covers what is specific to `globs-commandl
 and gets back a `Glob` instance. Two entry points, one shared annotation set:
 
 - `ParseCommandLine.parse(GlobType|Glob, String[]|List<String>, ignoreUnknown?, stopAtFirstNotFound?)`
-- `ParseEnvironment.parseEnv(prefix, GlobType|Glob)` — package-visible `parse(prefix, type, Map)` overload is
-  what the tests use to inject a fake environment.
+- `ParseEnvironment.parseEnv(prefix, GlobType|Glob)` — the public `parse(prefix, type, Map)` overload
+  reads a map instead of `System.getenv()`; tests use it to inject a fake environment.
 - `ParseCommandLine.toArgs(Glob)` — the reverse direction, but *not* a full inverse (see below).
 
 The whole module is ~400 lines in `org.globsframework.commandline`; there is no framework, just two parsers
@@ -67,9 +67,11 @@ Defaults are applied before parsing (`field.getDefaultValue()`, i.e. `DefaultInt
 and throws on anything else; array values are emitted as bare tokens after the `--name`, and a false Boolean
 is omitted. Round-tripping only holds for types built from those five kinds.
 
-**Env var naming**: `PREFIX_TYPENAME_FIELD_IN_SNAKE_CASE`, uppercased, with `.` replaced by `_` — so the
-field `point.field` on type `optWithPoint` reads `PREFIX_OPTWITHPOINT_POINT_FIELD`. The type name is part of
-the variable, which is what lets one prefix serve several option types.
+**Env var naming**: `<prefix><FIELD_IN_SNAKE_CASE>`, uppercased, with `.` replaced by `_`. The prefix is
+concatenated as given — no `_` is added, so callers pass `"PREFIX_"` — and a `null` prefix means none. The
+type name is **not** part of the variable: field `point.field` with prefix `"PREFIX_"` reads
+`PREFIX_POINT_FIELD`. Two option types sharing a prefix therefore share variables for same-named fields; give
+each its own prefix (e.g. `"PREFIX_" + typeName + "_"`) if they must stay apart.
 
 ## Conventions in this module
 
