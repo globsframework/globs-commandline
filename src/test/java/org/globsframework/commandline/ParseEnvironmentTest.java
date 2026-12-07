@@ -12,6 +12,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 public class ParseEnvironmentTest {
@@ -19,18 +20,18 @@ public class ParseEnvironmentTest {
     @Test
     public void name() throws Exception {
         Map<String, String> env = new HashMap<>();
-        env.put("PREFIX_OPT1_NAME", "a name");
-        Glob opt = ParseEnvironment.parse("PREFIX", Opt1.TYPE, env);
+        env.put("PREFIX_NAME", "a name");
+        Glob opt = ParseEnvironment.parse("PREFIX_", Opt1.TYPE, env);
         Assert.assertEquals("a name", opt.get(Opt1.NAME));
     }
 
     @Test
     public void multipleOptions() throws Exception {
         Map<String, String> env = new HashMap<>();
-        env.put("PREFIX_OPTMULTI_NAME", "a name");
-        env.put("PREFIX_OPTMULTI_ANOTHER_NAME", "another name");
+        env.put("PREFIX_NAME", "a name");
+        env.put("PREFIX_ANOTHER_NAME", "another name");
 
-        Glob opt = ParseEnvironment.parse("PREFIX", OptMulti.TYPE, env);
+        Glob opt = ParseEnvironment.parse("PREFIX_", OptMulti.TYPE, env);
         Assert.assertEquals("a name", opt.get(OptMulti.NAME));
         Assert.assertEquals("another name", opt.get(OptMulti.ANOTHER_NAME));
     }
@@ -40,7 +41,7 @@ public class ParseEnvironmentTest {
         Map<String, String> env = new HashMap<>();
         env.put("PREFIX_OPTDEFAULT_NAME", "a name");
 
-        Glob opt = ParseEnvironment.parse("PREFIX", OptDefault.TYPE, env);
+        Glob opt = ParseEnvironment.parse("PREFIX_" + OptDefault.TYPE.getName().toLowerCase(Locale.ROOT) + "_", OptDefault.TYPE, env);
         Assert.assertEquals("a name", opt.get(OptDefault.NAME));
         Assert.assertEquals("Marc", opt.get(OptDefault.ANOTHER_NAME));
     }
@@ -48,10 +49,10 @@ public class ParseEnvironmentTest {
     @Test
     public void testWithIntValues() throws Exception {
         Map<String, String> env = new HashMap<>();
-        env.put("PREFIX_OPTWITHINTS_NAME", "a name");
-        env.put("PREFIX_OPTWITHINTS_INT_FIELD", "42");
+        env.put("NAME", "a name");
+        env.put("INT_FIELD", "42");
 
-        Glob opt = ParseEnvironment.parse("PREFIX", OptWithInts.TYPE, env);
+        Glob opt = ParseEnvironment.parse(null, OptWithInts.TYPE, env);
         Assert.assertEquals(42, opt.get(OptWithInts.INT_FIELD).intValue());
     }
 
@@ -68,9 +69,9 @@ public class ParseEnvironmentTest {
     public void arrayFieldTest() throws Exception {
 
         Map<String, String> env = new HashMap<>();
-        env.put("PREFIX_OPTWITHSTRINGARRAY_ARRAY_FIELD", "another,name");
+        env.put("PREFIX_ARRAY_FIELD", "another,name");
 
-        Glob opt = ParseEnvironment.parse("PREFIX", OptWithStringArray.TYPE, env);
+        Glob opt = ParseEnvironment.parse("PREFIX_", OptWithStringArray.TYPE, env);
 
         Assert.assertEquals(2, opt.get(OptWithStringArray.arrayField).length);
         Assert.assertEquals("another", opt.get(OptWithStringArray.arrayField)[0]);
@@ -81,11 +82,10 @@ public class ParseEnvironmentTest {
     @Test
     public void fieldWithPoint() throws Exception {
         Map<String, String> env = new HashMap<>();
-        env.put("PREFIX_OPTWITHPOINT_POINT_FIELD", "test");
+        env.put("PREFIX_POINT_FIELD", "test");
 
         {
-            Glob opt = ParseEnvironment.parse("PREFIX", OptWithPoint.TYPE, env);
-
+            Glob opt = ParseEnvironment.parse("PREFIX_", OptWithPoint.TYPE, env);
             Assert.assertEquals("test", opt.get(OptWithPoint.withPoint));
         }
 

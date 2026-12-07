@@ -24,7 +24,10 @@ public class ParseEnvironment {
         return parse(prefix, options.duplicate(), System.getenv());
     }
 
-    protected static Glob parse(String prefix, GlobType type, Map<String, String> envVars) throws EnvironmentVariableNotSetException {
+    /**
+     * Same as {@link #parseEnv(String, GlobType)} but reads the given map instead of {@code System.getenv()}.
+     */
+    public static Glob parse(String prefix, GlobType type, Map<String, String> envVars) throws EnvironmentVariableNotSetException {
         MutableGlob instantiate = type.instantiate();
         return parse(prefix, instantiate, envVars);
     }
@@ -33,7 +36,7 @@ public class ParseEnvironment {
         GlobType type = option.getType();
         Field[] fields = type.getFields();
         for (Field field : fields) {
-            String envVar = convertToEnvVar(prefix, type, field);
+            String envVar = convertToEnvVar(prefix, field);
             String val = envVars.get(envVar);
             if (val != null) {
                 StringConverter.FromStringConverter converter = StringConverter.createConverter(field,
@@ -65,13 +68,13 @@ public class ParseEnvironment {
     private static void checkThatMandatoryFieldsAreFilled(GlobType type, MutableGlob instantiate, String prefix) throws EnvironmentVariableNotSetException {
         for (Field field : type.getFields()) {
             if (!instantiate.isSet(field) && field.hasAnnotation(Mandatory.KEY)) {
-                throw new EnvironmentVariableNotSetException("Required environment Variable is not set:" + convertToEnvVar(prefix, type, field));
+                throw new EnvironmentVariableNotSetException("Required environment Variable is not set:" + convertToEnvVar(prefix, field));
             }
         }
     }
 
-    private static String convertToEnvVar(String prefix, GlobType type, Field field) {
-        String envVar = prefix.toUpperCase(Locale.ROOT) + "_" + type.getName().toUpperCase(Locale.ROOT) + "_" + camelToSnake(field.getName()).toUpperCase(Locale.ROOT);
+    private static String convertToEnvVar(String prefix, Field field) {
+        String envVar = (prefix != null ? prefix.toUpperCase(Locale.ROOT) : "") + camelToSnake(field.getName()).toUpperCase(Locale.ROOT);
         envVar = envVar.replace(".", "_");
         return envVar;
     }
