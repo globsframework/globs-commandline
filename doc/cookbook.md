@@ -55,7 +55,7 @@ Rules:
 ## Positional arguments
 
 A field annotated `UnNamed` takes the bare arguments in declaration order; a trailing `StringArrayField`
-takes the rest:
+takes the rest. Positional arguments may appear anywhere — before, between or after `--options`:
 
 ```java
 FIRST = builder.declareStringField("firstArg", UnNamed.UNIQUE);

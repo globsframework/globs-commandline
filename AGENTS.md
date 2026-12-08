@@ -52,10 +52,13 @@ to type B (`ParseCommandLineTest#multipleOptions`). The `String[]` overloads cop
 - A bare token while `lastField` is an array field is appended to that array — this is how
   `--value toto titi --value A,B,C` accumulates five entries. Each token is additionally split on the
   separator from `ArraySeparator.create(',')` (default `,`).
-- A bare token with no `lastField` is fed to the next field carrying `UnNamed`, in declaration order;
-  a `StringArrayField` in that position becomes `lastField` and swallows the rest.
-- A bare token matching the *name of a target type* of a `GlobUnionField` is a **subcommand**: `extract()`
-  recurses into that type with `ignoreUnknown=true, stopAtFirstNotFound=true`, so the sub-parse hands
+- A bare token that cannot be appended to `lastField` (no `lastField`, or a non-array one) is fed to the next
+  field carrying `UnNamed`, in declaration order — positionals are accepted anywhere, not only before the first
+  option. A `StringArrayField` in that position becomes `lastField` and swallows the rest; it is also remembered
+  (`lastUnNamedArray`) so later bare tokens still append to it after an option came in between.
+- A bare token matching the *name of a target type* of a `GlobUnionField` is a **subcommand** (only when no
+  `UnNamed` field can take the token): `extract()` recurses into that type with
+  `ignoreUnknown=true, stopAtFirstNotFound=true`, so the sub-parse hands
   unrecognised options back to the parent (`MultiLevelCommandLineTest`).
 - The loop guard is `while (!deque.isEmpty() && size != deque.size())` — an iteration that consumes nothing
   ends parsing silently. Any new branch **must** remove from the deque or the change will look like a no-op.

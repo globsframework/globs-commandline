@@ -92,6 +92,7 @@ public class ParseCommandLine {
         if (!deque.isEmpty()) {
             int size;
             Field lastField = null;
+            Field lastUnNamedArray = null;
             do {
                 size = deque.size();
                 String param = deque.peekFirst();
@@ -118,15 +119,21 @@ public class ParseCommandLine {
                     converter.convert(option, param);
                     deque.removeFirst();
                 } else {
-                    if (lastField == null) {
-                        if (!withoutSpecifier.isEmpty()) {
-                            Field field = withoutSpecifier.removeFirst();
-                            assignValueToField(field, deque, option, param);
-                            if (field instanceof StringArrayField) {
-                                lastField = field;
-                            }
-                            continue;
+                    if (!withoutSpecifier.isEmpty()) {
+                        Field field = withoutSpecifier.removeFirst();
+                        assignValueToField(field, deque, option, param);
+                        if (field instanceof StringArrayField) {
+                            lastField = field;
+                            lastUnNamedArray = field;
                         }
+                        continue;
+                    }
+                    if (lastUnNamedArray != null) {
+                        StringConverter.FromStringConverter converter = StringConverter.createConverter(lastUnNamedArray,
+                                lastUnNamedArray.findOptAnnotation(ArraySeparator.KEY).map(glob -> glob.get(ArraySeparator.SEPARATOR)).orElse(","));
+                        converter.convert(option, param);
+                        deque.removeFirst();
+                        continue;
                     }
 
                     Optional<GlobUnionField> optionalUnion = type.streamFields().filter(field -> field instanceof GlobUnionField)
