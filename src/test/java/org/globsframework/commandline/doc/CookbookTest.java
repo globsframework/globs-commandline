@@ -14,7 +14,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 
 import static org.junit.Assert.*;
 
@@ -84,7 +83,7 @@ public class CookbookTest {
         static {
             GlobTypeBuilder builder = GlobTypeBuilderFactory.create("options");
             NAME = builder.declareStringField("name");
-            CMD = builder.declareGlobUnionField("cmd", new Supplier[]{() -> Cmd1.TYPE, () -> Cmd2.TYPE});
+            CMD = builder.declareGlobUnionField("cmd", List.of(() -> Cmd1.TYPE, () -> Cmd2.TYPE));
             TYPE = builder.build();
         }
     }
@@ -163,6 +162,36 @@ public class CookbookTest {
         assertEquals("a name", back.get(Opt1.NAME));
         assertEquals(7, back.get(Opt1.VAL).intValue());
         assertTrue(back.get(Opt1.VERBOSE));
+    }
+
+    @Test
+    public void stringArrayOverloads() {
+        String[] args = {"--name", "n", "--val", "5"};
+        Glob opt = ParseCommandLine.parse(Opt1.TYPE, new ArrayList<>(List.of(args)), true);
+        assertEquals("n", opt.get(Opt1.NAME));
+        assertEquals(5, ParseCommandLine.parse(Opt1.TYPE, args).get(Opt1.VAL).intValue());
+        try {
+            ParseCommandLine.parse(Opt1.TYPE, new String[]{"--nope", "x"});
+            fail("the String[] overload does not ignore unknown options");
+        } catch (ParseError expected) {
+        }
+        try {
+            ParseCommandLine.parse(MandatoryOpt.TYPE, new String[]{});
+            fail("a missing mandatory option throws");
+        } catch (ParseError expected) {
+        }
+    }
+
+    @Test
+    public void environmentThenCommandLine() throws EnvironmentVariableNotSetException {
+        Map<String, String> env = Map.of("APP_NAME", "from env", "APP_VAL", "42");
+        Glob fromEnv = ParseEnvironment.parse("APP_", Opt1.TYPE, env);
+        Glob opt = ParseCommandLine.parse(fromEnv, new String[]{"--val", "7"});
+        assertEquals("from env", opt.get(Opt1.NAME));      // kept
+        assertEquals(7, opt.get(Opt1.VAL).intValue());     // overridden
+        assertEquals(42, fromEnv.get(Opt1.VAL).intValue()); // the env Glob is not modified
+        Glob defaults = ParseCommandLine.parse(ParseEnvironment.parse("APP_", Opt1.TYPE, Map.of()), new String[]{});
+        assertEquals(123, defaults.get(Opt1.VAL).intValue());
     }
 
     @Test

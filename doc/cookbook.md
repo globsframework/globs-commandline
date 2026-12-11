@@ -7,7 +7,14 @@ core cookbook first (declaring a type, set/unset). Every snippet is executed by
 `src/test/java/org/globsframework/commandline/doc/CookbookTest.java`: keep the two in sync.
 
 ```java
-import org.globsframework.commandline.*;   // ParseCommandLine, ParseEnvironment, Mandatory, UnNamed, ArraySeparator, ParseError
+import org.globsframework.commandline.ParseCommandLine;
+import org.globsframework.commandline.ParseEnvironment;
+import org.globsframework.commandline.Mandatory;        // the annotations are this module's, not core's
+import org.globsframework.commandline.UnNamed;
+import org.globsframework.commandline.ArraySeparator;
+import org.globsframework.commandline.ParseError;
+import org.globsframework.commandline.EnvironmentVariableNotSetException;
+import org.globsframework.core.metamodel.annotations.DefaultInteger;   // defaults are core's: DefaultString, …
 ```
 
 ## Declaring the options and parsing
@@ -33,12 +40,20 @@ public static class Opt1 {
 ```
 
 ```java
-Glob opt = ParseCommandLine.parse(Opt1.TYPE, args, true);   // true: ignore unknown parameters
+Glob opt = ParseCommandLine.parse(Opt1.TYPE, new ArrayList<>(List.of(args)), true);   // true: ignore unknown parameters
 // --value toto titi --value A,B,C --name "a name"  →
 opt.get(Opt1.NAME);        // "a name"
 opt.get(Opt1.VALUE);       // ["toto", "titi", "A", "B", "C"]
 opt.get(Opt1.VAL);         // 123 when --val is absent (DefaultInteger)
 ```
+
+The overloads — there is **no** `parse(type, String[], boolean)`:
+
+| Call | Unknown `--option` |
+| --- | --- |
+| `parse(type, String[] args)` | throws `ParseError` |
+| `parse(type, List<String> args, boolean ignoreUnknown)` | ignored when `true`; the list is mutated (below) |
+| `parse(glob, String[] args)` / `parse(glob, List<String>, boolean)` | start from the values already in `glob` (a copy): the command line only overrides what it names |
 
 Rules:
 
@@ -46,7 +61,8 @@ Rules:
 - An **array field keeps consuming** the following bare arguments, and each token is also split on the
   `ArraySeparator` (`,` by default) — that is why `--value toto titi` and `--value A,B,C` both feed `VALUE`.
 - A field annotated `Mandatory` that ends up unset raises a `ParseError`, as does an unknown parameter unless
-  `ignoreUnknown` is true.
+  `ignoreUnknown` is true: `MODE = builder.declareStringField("mode", Mandatory.UNIQUE);` (the constant is
+  `UNIQUE`, for `Mandatory` and `UnNamed` alike; there is no `INSTANCE`).
 - The `List<String>` overload **mutates its argument**: on return it holds the unconsumed tokens, so one argv
   can be parsed against several unrelated types in turn (parse type A with `ignoreUnknown=true`, hand the same
   list to type B). The `String[]` overloads copy first.
@@ -71,7 +87,7 @@ A `GlobUnionField` makes a bare argument select one of its target types **by nam
 are parsed into that sub-Glob (`git commit --amend` shaped command lines):
 
 ```java
-CMD = builder.declareGlobUnionField("cmd", new Supplier[]{() -> Cmd1.TYPE, () -> Cmd2.TYPE});
+CMD = builder.declareGlobUnionField("cmd", List.of(() -> Cmd1.TYPE, () -> Cmd2.TYPE));
 
 Glob options = ParseCommandLine.parse(Options.TYPE,
         List.of("--name", "ZZZ", "cmd1", "--arg1", "v1"), true);
@@ -101,8 +117,18 @@ opt.get(Opt1.VAL);         // 42
 `System.getenv()`, which is what tests want.
 
 Defaults and `Mandatory` behave as on the command line; a missing mandatory variable raises
-`EnvironmentVariableNotSetException`. Both entry points also accept an already-filled `Glob` instead of a
-`GlobType`, so the two sources compose: parse the environment first, then let the command line override it.
+`EnvironmentVariableNotSetException`, a **checked** exception that both `parseEnv` and `parse` declare:
+catch it or declare it.
+
+The two sources compose: read the environment into a Glob, then give that Glob (not the type) to the
+command-line parser, which keeps its values and overrides only the options present:
+
+```java
+Glob fromEnv = ParseEnvironment.parse("APP_", Opt1.TYPE, env);       // Map<String, String>; parseEnv(prefix, type) reads System.getenv()
+Glob opt = ParseCommandLine.parse(fromEnv, args);                    // String[]: --val 7 overrides APP_VAL
+```
+
+There is no `parseEnv(prefix, type, map)`: with a map, the method is `parse`.
 
 ## Pitfalls
 
